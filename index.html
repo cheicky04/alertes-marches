@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pronostic Or, EUR/USD & BTC</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: outil de marché sobre, chiffres d'abord, honnête sur l'incertitude
+   IDEA: une fiche de salle des marchés : verdict, actus, plan de trade, journal
+   PICTURE: graphique du prix avec moyennes, bandes et cône de projection
+   COLOUR and TYPE: glace #dff1f7, encre #06222e, rose vif #ff2e7e ; Space Grotesk + Inter
+   LAYOUT: réglages, verdict + graphique, actus + signaux, plan + testeur, journal, avertissement */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#fff,#0b2f3d);--mute:light-dark(#3d5f6c,#9fc3cf);--line:light-dark(#b9dbe6,#1c4a5a);--hot:#ff2e7e;--up:light-dark(#0a7f6a,#3fd6b3);--gold:light-dark(#a8780f,#f0c04a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,4vw,44px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1,h2,.big{font-family:"Space Grotesk",sans-serif;font-weight:700;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,44px);margin:0 0 6px}h2{font-size:22px;margin:0 0 12px}
+.sub{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+button,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:0 14px;cursor:pointer}
+button[aria-pressed=true],button.pri{background:var(--ink);color:var(--bg)}
+input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;flex:1 1 180px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.card{background:var(--card);border-radius:16px;padding:18px 20px;border:1px solid var(--line)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px;margin-top:18px}
+.lab,.note{font-size:13px;color:var(--mute)}
+.verdict .big{font-size:clamp(28px,4vw,42px);margin:4px 0}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin-top:12px;font-variant-numeric:tabular-nums}
+.kv b{text-align:right;white-space:nowrap}
+.meter{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--hot),var(--line) 50%,var(--up));position:relative;margin:12px 0 4px}
+.meter i{position:absolute;top:-5px;width:4px;height:22px;background:var(--ink);border-radius:2px;transform:translateX(-2px);transition:left .5s}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.sig{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:4px 12px;padding:9px 0;border-top:1px solid var(--line)}
+.sig:first-child{border-top:0}.sig small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.bar{height:8px;background:var(--line);border-radius:4px;position:relative;align-self:center}.bar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.news{list-style:none;padding:0;margin:0;max-height:440px;overflow:auto}
+.news li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.news li:first-child{border-top:0}
+.tag{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-family:"Space Grotesk"}
+.tp{background:var(--up);color:var(--card)}.tn{background:var(--hot);color:#fff}.t0{background:var(--line);color:var(--ink)}
+.news a{color:var(--ink);text-decoration:none;font-weight:600}.news a:hover{text-decoration:underline}
+.plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.plan div{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.plan b{display:block;font-family:"Space Grotesk";font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.res{margin-top:12px;padding:12px;border-radius:12px;border:2px solid var(--line)}
+.res.bad{border-color:var(--hot)}.res.good{border-color:var(--up)}
+textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;font-size:16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:7px 6px;border-top:1px solid var(--line);text-align:left}td.n{text-align:right;white-space:nowrap}
+.warn{border-left:4px solid var(--hot)}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+@media(max-width:820px){.top,.g2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.plan{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="band">
+  <h1 id="title">Pronostic : Or (XAU/USD)</h1>
+  <p class="sub">Cours en direct, actualités notées, indicateurs techniques et plans de trade frais compris. L'app estime des probabilités, jamais des certitudes, et garde un journal pour vérifier si elle a eu raison.</p>
+
+  <div class="row" role="group" aria-label="Marché">
+    <button id="t-gold" aria-pressed="true">Or</button>
+    <button id="t-eur" aria-pressed="false">EUR/USD</button>
+    <button id="t-btc" aria-pressed="false">Bitcoin</button>
+    <select id="iv" aria-label="Unité de temps"><option value="1h">Bougies 1 h</option><option value="4h">Bougies 4 h</option><option value="1day" selected>Bougies 1 jour</option></select>
+    <select id="hz" aria-label="Horizon"><option value="1">Horizon 1 bougie</option><option value="5" selected>Horizon 5 bougies</option><option value="20">Horizon 20 bougies</option></select>
+  </div>
+
+  <details class="card" style="margin-top:14px" id="keys">
+    <summary>Clés API et actualisation</summary>
+    <div class="row"><input id="key" type="password" placeholder="Clé Twelve Data (cours)" autocomplete="off" aria-label="Clé Twelve Data"><input id="nkey" type="password" placeholder="Clé Finnhub (actualités)" autocomplete="off" aria-label="Clé Finnhub"></div>
+    <div class="row"><button class="pri" id="live">Tout charger en direct</button><label class="note"><input type="checkbox" id="auto" style="min-height:0;flex:none"> Actualiser toutes les 5 min</label></div>
+    <p class="note">Clés gratuites sans carte bancaire : twelvedata.com/register et finnhub.io/register. Elles restent uniquement dans ce navigateur.</p>
+  </details>
+  <p class="note" id="status"></p>
+
+  <div class="top">
+    <div class="card verdict">
+      <div class="lab">Verdict (technique + actus) pour <span id="hzl">5</span> bougies</div>
+      <div class="big" id="verdict">—</div>
+      <div class="meter" aria-hidden="true"><i id="needle" style="left:50%"></i></div>
+      <div class="row note" style="justify-content:space-between;margin:0"><span>Baissier</span><span>Haussier</span></div>
+      <div class="kv">
+        <span>Dernier cours</span><b id="last">—</b>
+        <span>Probabilité de hausse</span><b id="pup">—</b>
+        <span>Fourchette probable (68 %)</span><b id="r68">—</b>
+        <span>Fourchette large (95 %)</span><b id="r95">—</b>
+        <span>Note technique / actus</span><b id="parts">—</b>
+        <span>Fiabilité passée du signal</span><b id="hit">—</b>
+      </div>
+      <p class="note" id="hitnote"></p>
+      <button id="save" style="width:100%">Enregistrer cette prévision au journal</button>
+    </div>
+    <div class="card">
+      <div class="fig"><svg id="chart" role="img" aria-label="Graphique du cours avec projection"></svg></div>
+      <div class="legend"><span style="--c:var(--gold)">Cours</span><span style="--c:var(--up)">Moyenne 20</span><span style="--c:var(--hot)">Moyenne 50</span><span style="--c:var(--line)">Bollinger / cône de projection</span></div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <h2>Actualités en direct</h2>
+      <p class="note" id="newsnote">Ajoutez une clé Finnhub pour voir les actualités notées selon leur effet probable sur ce marché.</p>
+      <ul class="news" id="news"></ul>
+    </div>
+    <div class="card">
+      <h2>Les signaux techniques</h2>
+      <div id="sigs"></div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <h2>Plan de trade proposé</h2>
+      <p class="note" id="plannote"></p>
+      <div class="plan"><div><span class="lab">Entrée</span><b id="pE">—</b></div><div><span class="lab">Objectif</span><b id="pT">—</b></div><div><span class="lab">Stop-loss</span><b id="pS">—</b></div></div>
+      <p id="planres" class="note"></p>
+      <button id="useplan">Tester ce plan dans le simulateur</button>
+    </div>
+    <div class="card">
+      <h2>Teste ton idée</h2>
+      <p class="note">Par ex. « j'achète à 50 000 et je revends à 50 100 ». L'app calcule ton gain réel après frais et tes chances.</p>
+      <div class="fields">
+        <label>Prix d'achat<input id="iE" type="number" step="any" inputmode="decimal"></label>
+        <label>Prix de revente<input id="iT" type="number" step="any" inputmode="decimal"></label>
+        <label>Stop-loss<input id="iS" type="number" step="any" inputmode="decimal"></label>
+        <label>Montant investi ($)<input id="iA" type="number" step="any" value="100"></label>
+        <label>Frais aller-retour (%)<input id="iF" type="number" step="any" value="0.2"></label>
+      </div>
+      <div class="res" id="sim">Remplissez les prix pour voir le résultat.</div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <h2>Journal des prévisions</h2>
+      <p class="note" id="jstat">Enregistrez des prévisions : l'app vérifie automatiquement si elles étaient justes une fois l'horizon passé.</p>
+      <table class="stack"><thead><tr><th>Date</th><th>Marché</th><th>Prévision</th><th>Prix</th><th>Résultat</th></tr></thead><tbody id="jt"></tbody></table>
+      <div class="row"><button id="jclear">Vider le journal</button></div>
+    </div>
+    <div class="card">
+      <h2 id="drvh">Ce qui fait bouger l'or</h2>
+      <ul id="drv"></ul>
+      <details><summary>Ou collez vos propres cours</summary>
+        <p class="note">Au moins 60 clôtures, une par ligne ; la dernière valeur de chaque ligne est prise.</p>
+        <textarea id="data" spellcheck="false" aria-label="Cours de clôture"></textarea>
+        <div class="row"><button id="go">Analyser</button><label class="note"><input type="checkbox" id="rev" style="min-height:0;flex:none"> Le plus récent est en haut</label><button id="demo">Remettre l'exemple</button></div>
+        <p class="note" id="parse"></p>
+      </details>
+    </div>
+  </div>
+
+  <div class="card warn" style="margin-top:18px">
+    <h2>À lire avant de trader</h2>
+    <p>Aucune app ne prédit le marché avec certitude : les actualités sont déjà intégrées dans les prix quelques secondes après leur sortie, et un choc peut tout renverser. Les probabilités affichées sont des estimations. Utilisez toujours un stop-loss, ne misez que ce que vous pouvez perdre, et vérifiez dans le journal si l'outil vous aide vraiment avant d'engager de l'argent. Ceci n'est pas un conseil financier.</p>
+  </div>
+</div>
+<script>
+{
+const A={
+  gold:{name:"Or (XAU/USD)",sym:"XAU/USD",dec:2,end:3790,vol:.012,drift:-.0004,fee:.1,cats:["general","forex"],
+    kw:["gold","bullion","precious","fed","dollar","inflation","yield","treasury","rate","central bank","war","geopolit"],
+    drv:["Taux d'intérêt réels américains : quand ils montent, l'or baisse (et inversement).","Le dollar : un dollar fort rend l'or plus cher pour le reste du monde, donc le freine.","Achats des banques centrales : un soutien de fond depuis 2022.","Crises et tensions géopolitiques : l'or sert de valeur refuge.","À surveiller : décisions de la Fed, inflation US (CPI), emploi US (NFP)."]},
+  eur:{name:"EUR/USD",sym:"EUR/USD",dec:4,end:1.085,vol:.0045,drift:-.0002,fee:.05,cats:["forex"],
+    kw:["euro","eur","ecb","lagarde","dollar","usd","fed","powell","eurozone","germany"],
+    drv:["Écart de taux Fed / BCE : la banque centrale aux taux les plus hauts attire les capitaux.","Données US (emploi, inflation) : des chiffres forts renforcent le dollar, donc EUR/USD baisse.","Données zone euro (PMI, inflation, Allemagne) et discours de la BCE.","Appétit pour le risque : en crise, le dollar sert de refuge.","Politique américaine (droits de douane, budget) : forte source de volatilité."]},
+  btc:{name:"Bitcoin (BTC/USD)",sym:"BTC/USD",dec:0,end:47000,vol:.035,drift:-.002,fee:.2,cats:["crypto"],kw:[],
+    drv:["Liquidité mondiale et taux de la Fed : des hausses de taux pèsent sur les cryptos.","Flux des ETF bitcoin : entrées = achats, sorties = pression vendeuse.","Effet de levier : les liquidations en chaîne provoquent des chutes ou hausses brutales.","Réglementation et décisions des grands États ou entreprises.","Le bitcoin cote 24 h/24 et bouge 3 à 4 fois plus que l'or : fourchettes larges, prudence."]}
+};
+const IVMS={"1h":36e5,"4h":144e5,"1day":864e5};
+let cur="gold",state=null,newsScore=0,newsN=0,timer=null;
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtA=(v,a)=>v.toLocaleString("fr-FR",{minimumFractionDigits:A[a].dec,maximumFractionDigits:A[a].dec});
+const fmt=v=>fmtA(v,cur);
+
+/* ---------- données ---------- */
+function sample(a){let s={gold:7,eur:13,btc:29}[a];const r=()=>{s=(s*16807)%2147483647;return s/2147483647};const g=()=>Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(2*Math.PI*r());
+  const c=A[a];let p=[1];for(let i=1;i<160;i++)p.push(p[i-1]*Math.exp(c.drift+c.vol*g()));const k=c.end/p[p.length-1];return p.map(x=>(x*k).toFixed(c.dec)).join("\n")}
+function parse(txt,rev){const out=[];for(let l of txt.split(/\r?\n/)){l=l.replace(/(\d),(\d{3})(?=[.\s;]|$)/g,"$1$2").replace(/(\d) (\d{3})(?=[,.])/g,"$1$2");const m=l.match(/\d+(?:[.,]\d+)?/g);if(!m)continue;const v=parseFloat(m[m.length-1].replace(",","."));if(isFinite(v)&&v>0)out.push(v)}return rev?out.reverse():out}
+
+/* ---------- indicateurs ---------- */
+const sma=(a,n)=>a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((s,x)=>s+x,0)/n);
+const ema=(a,n)=>{const k=2/(n+1);let e=a[0];return a.map((x,i)=>i?(e=x*k+e*(1-k)):e)};
+function rsi(a,n=14){const o=Array(a.length).fill(null);let g=0,l=0;for(let i=1;i<a.length;i++){const d=a[i]-a[i-1];if(i<=n){g+=Math.max(d,0)/n;l+=Math.max(-d,0)/n;if(i===n)o[i]=100-100/(1+g/(l||1e-12))}else{g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;o[i]=100-100/(1+g/(l||1e-12))}}return o}
+const sd=a=>{const m=a.reduce((s,x)=>s+x,0)/a.length;return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1))};
+function indic(c){const s20=sma(c,20),s50=sma(c,50),r=rsi(c),e26=ema(c,26),m=ema(c,12).map((x,i)=>x-e26[i]),sg=ema(m,9),hist=m.map((x,i)=>x-sg[i]);
+  const lr=c.map((x,i)=>i?Math.log(x/c[i-1]):0),sig=c.map((_,i)=>i<21?null:sd(lr.slice(i-19,i+1)));const bu=[],bl=[];
+  c.forEach((_,i)=>{if(i<19){bu.push(null);bl.push(null)}else{const d=sd(c.slice(i-19,i+1));bu.push(s20[i]+2*d);bl.push(s20[i]-2*d)}});return{s20,s50,r,hist,sig,bu,bl}}
+function signals(c,I,i){const t=Math.tanh,p=c[i],sg=I.sig[i]||.01,o=[];
+  o.push({n:"Tendance de fond",w:1,v:t((p-I.s50[i])/(p*sg*3)),d:p>I.s50[i]?"Le cours est au-dessus de sa moyenne 50.":"Le cours est sous sa moyenne 50."});
+  o.push({n:"Croisement des moyennes",w:1,v:t((I.s20[i]-I.s50[i])/(p*sg*1.5)),d:I.s20[i]>I.s50[i]?"Moyenne 20 au-dessus de la 50 : configuration haussière.":"Moyenne 20 sous la 50 : configuration baissière."});
+  const h=I.hist[i],hp=I.hist[i-1];o.push({n:"MACD (élan)",w:1,v:t(h/(p*sg*.4))*.6+(h>hp?.4:-.4),d:(h>0?"Élan positif":"Élan négatif")+(h>hp?", qui s'accélère.":", qui ralentit.")});
+  const r=I.r[i];o.push({n:"RSI "+r.toFixed(0),w:.8,v:r>70?-.8:r<30?.8:(r-50)/40,d:r>70?"Surachat : risque de repli.":r<30?"Survente : rebond technique possible.":"Zone neutre."});
+  const mo=Math.log(p/c[i-10]);o.push({n:"Momentum 10 bougies",w:1,v:t(mo/(sg*Math.sqrt(10))),d:(mo>=0?"+":"")+(mo*100).toFixed(2)+" % sur 10 bougies."});
+  const pb=(p-I.bl[i])/(I.bu[i]-I.bl[i]);o.push({n:"Bandes de Bollinger",w:.5,v:pb>1?-.6:pb<0?.6:(.5-pb)*.4,d:pb>1?"Au-dessus de la bande haute : excès probable.":pb<0?"Sous la bande basse : excès vendeur.":"À l'intérieur des bandes ("+Math.round(pb*100)+" %)."});return o}
+const score=s=>s.reduce((a,x)=>a+x.w*Math.max(-1,Math.min(1,x.v)),0)/s.reduce((a,x)=>a+x.w,0);
+
+/* ---------- actualités : note d'impact par mots-clés ---------- */
+const has=(h,ws)=>ws.some(w=>h.includes(w));
+function rateNews(txt,a){const h=" "+txt.toLowerCase()+" ";let usd=0,risk=0,own=0;const ecb=has(h,["ecb","lagarde"]);
+  const hike=has(h,["rate hike","hikes rates","raise rates","raises rates","hawkish","tightening"]),cut=has(h,["rate cut","cuts rates","cut rates","dovish","easing"]);
+  if(!ecb){if(hike)usd+=1;if(cut)usd-=1}
+  if(has(h,["dollar rises","dollar gains","dollar jumps","dollar climbs","strong dollar","dollar strength","yields rise","yields jump","yields climb","hot inflation","inflation accelerat","strong jobs","payrolls beat","jobs beat"]))usd+=1;
+  if(has(h,["dollar falls","dollar slips","dollar drops","weak dollar","dollar weak","yields fall","yields drop","jobs miss","payrolls miss","unemployment rises","recession"]))usd-=1;
+  if(has(h,[" war ","conflict","attack","crisis","tension","sanction","crash","sell-off","selloff","panic","fear","turmoil","plunge"]))risk-=1;
+  if(has(h,["rally","record high","optimism","truce","ceasefire","trade deal","risk-on","rebound"]))risk+=1;
+  if(a==="gold"){if(has(h,["gold rises","gold gains","gold climbs","gold jumps","gold rallies","gold up","central bank buying","safe-haven demand"]))own+=1;if(has(h,["gold falls","gold drops","gold slides","gold slips","gold tumbles","gold down","gold retreats"]))own-=1;return clamp(-.7*usd-.5*risk+own)}
+  if(a==="eur"){if(ecb&&hike)own+=1;if(ecb&&cut)own-=1;if(has(h,["euro rises","euro gains","euro climbs","euro jumps","eur/usd rises","eur/usd climbs","eur/usd gains"]))own+=1;if(has(h,["euro falls","euro slips","euro drops","euro weak","eur/usd falls","eur/usd drops","eur/usd slips"]))own-=1;return clamp(-usd+own+.2*risk)}
+  if(has(h,["etf inflow","inflows","adoption","approval","approves","bitcoin rises","bitcoin surges","bitcoin jumps","bitcoin climbs","bitcoin rallies","btc rises","btc surges","rebounds"]))own+=1;
+  if(has(h,["etf outflow","outflows","hack","exploit","liquidation","ban ","crackdown","bitcoin falls","bitcoin drops","bitcoin plunges","bitcoin tumbles","bitcoin slides","btc falls","btc drops","sell-off"]))own-=1;
+  return clamp(-.6*usd+.6*risk+own)}
+const clamp=x=>Math.max(-1,Math.min(1,x));
+async function loadNews(){const k=$("nkey").value.trim();if(!k){$("newsnote").textContent="Ajoutez une clé Finnhub (dans « Clés API ») pour voir les actualités notées.";$("news").innerHTML="";newsScore=0;newsN=0;return}
+  store.set("fhkey",k);const a=cur;$("newsnote").textContent="Chargement des actualités…";
+  try{let items=[];for(const cat of A[a].cats){const j=await (await fetch("https://finnhub.io/api/v1/news?category="+cat+"&token="+encodeURIComponent(k))).json();if(!Array.isArray(j))throw new Error(j&&j.error||"réponse inattendue");items=items.concat(j)}
+    if(a!==cur)return;const seen=new Set();items=items.filter(x=>x&&x.headline&&!seen.has(x.headline)&&seen.add(x.headline));
+    if(A[a].kw.length)items=items.filter(x=>has((x.headline+" "+(x.summary||"")).toLowerCase(),A[a].kw));
+    items.sort((x,y)=>y.datetime-x.datetime);items=items.slice(0,15);const now=Date.now()/1e3;let s=0,w=0,n=0;
+    const rows=items.map(x=>{const v=rateNews(x.headline+" "+(x.summary||""),a),age=Math.max(0,(now-x.datetime)/3600);if(v){const ww=Math.exp(-age/24);s+=v*ww;w+=ww;n++}
+      const cls=v>0?"tp":v<0?"tn":"t0",sym=v>0?"+":v<0?"−":"=",url=/^https?:\/\//.test(x.url||"")?x.url:"#";
+      return`<li><span class="tag ${cls}" title="${v>0?"plutôt haussier":v<0?"plutôt baissier":"neutre"}">${sym}</span><div><a href="${esc(url)}" target="_blank" rel="noopener">${esc(x.headline)}</a><div class="note">${esc(x.source||"")} · il y a ${age<1?Math.round(age*60)+" min":age<48?Math.round(age)+" h":Math.round(age/24)+" j"}</div></div></li>`});
+    $("news").innerHTML=rows.join("")||"<li class='note'>Aucune actualité récente sur ce marché.</li>";
+    newsScore=w?s/w:0;newsN=n;$("newsnote").textContent=n?n+" actus avec un effet probable : tonalité "+(newsScore>.15?"plutôt haussière":newsScore<-.15?"plutôt baissière":"mitigée")+" pour "+A[a].name+". Note automatique par mots-clés, à vérifier en lisant l'article.":"Actus récentes sans effet clair sur ce marché.";run()}
+  catch(e){$("newsnote").textContent="Actualités indisponibles : "+e.message+". Vérifiez la clé Finnhub ou internet."}}
+
+/* ---------- probabilités de trade ---------- */
+function simTrade(E,T,S,amt,feePct){const f=feePct/100,long=T>E;if(!(E>0&&T>0&&S>0)||T===E)return null;if(long?S>=E:S<=E)return{err:"Le stop-loss doit être "+(long?"sous":"au-dessus du")+" prix d'achat."};
+  const g=long?T/E-1:E/T-1,l=long?1-S/E:S/E-1,pT=Math.log(long?E/S:S/E)/Math.log(long?T/S:S/T);
+  const gain=amt*(g-f),loss=amt*(l+f),ev=pT*gain-(1-pT)*loss;return{long,g,l,pT,gain,loss,ev,feeAmt:amt*f}}
+function renderSim(){const r=simTrade(+$("iE").value,+$("iT").value,+$("iS").value,+$("iA").value||100,+$("iF").value||0),el=$("sim");
+  if(!r){el.className="res";el.textContent="Remplissez les prix pour voir le résultat.";return}if(r.err){el.className="res bad";el.textContent=r.err;return}
+  const amtMin=(+$("iA").value||100)*5e-4,$$=v=>v.toLocaleString("fr-FR",{maximumFractionDigits:2})+" $",good=r.ev>0&&r.gain>amtMin;el.className="res "+(good?"good":"bad");
+  el.innerHTML=`<strong>${r.long?"Achat":"Vente à découvert"} : ${good?"pari plutôt favorable":"pari défavorable"}</strong><br>
+  Mouvement visé : ${(r.g*100).toFixed(2)} % · frais : ${$$(r.feeAmt)}<br>
+  Si l'objectif est atteint : <b>${r.gain>=0?"+":""}${$$(r.gain)}</b> · si le stop est touché : <b>−${$$(r.loss)}</b><br>
+  Chance d'atteindre l'objectif avant le stop : <b>${Math.round(r.pT*100)} %</b><br>
+  Gain moyen espéré par trade : <b>${r.ev>=0?"+":""}${$$(r.ev)}</b>${r.gain<=amtMin?"<br>⚠️ Les frais avalent tout le gain : même en ayant raison, vous ne gagnez rien (ou perdez).":r.gain<r.loss/5?"<br>⚠️ Petit gain contre grosse perte possible : une seule erreur efface plusieurs gains.":""}
+  <div class="note">Calcul sur un marché sans tendance ; la tendance et les actus peuvent changer un peu ces chances.</div>`}
+
+/* ---------- analyse principale ---------- */
+function run(){const c=parse($("data").value,$("rev").checked),hz=+$("hz").value;$("hzl").textContent=hz;
+  if(c.length<60){$("parse").textContent=c.length+" valeurs lues : il en faut au moins 60.";$("verdict").textContent="Données insuffisantes";state=null;draw();return}
+  $("parse").textContent=c.length+" clôtures lues.";const I=indic(c),n=c.length-1,S=signals(c,I,n),tech=score(S);
+  let ok=0,tot=0,ups=0,all=0;for(let i=55;i+hz<=n;i++){const s=score(signals(c,I,i)),mv=c[i+hz]-c[i];all++;if(mv>0)ups++;if(Math.abs(s)>.15){tot++;if(Math.sign(s)===Math.sign(mv))ok++}}
+  const hit=tot?ok/tot*100:50,base=all?Math.max(ups,all-ups)/all*100:50,edge=Math.max(0,hit-50);
+  const nw=newsN>=3?.3:newsN?.15:0,sc=clamp((1-nw)*tech+nw*newsScore);
+  const pu=50+Math.sign(sc)*Math.min(1,Math.abs(sc))*Math.min(edge+(nw?3:0),20);
+  const sg=I.sig[n],p=c[n],f=k=>[p*Math.exp(-k*sg*Math.sqrt(hz)),p*Math.exp(k*sg*Math.sqrt(hz))],a=Math.abs(sc);
+  $("verdict").textContent=a<.15?"Neutre, pas de direction claire":(sc>0?"Haussier ":"Baissier ")+(a>.55?"fort":a>.3?"modéré":"léger");
+  $("verdict").style.color=a<.15?"var(--ink)":sc>0?"var(--up)":"var(--hot)";$("needle").style.left=(50+sc*50)+"%";$("last").textContent=fmt(p);
+  $("pup").textContent=pu.toFixed(0)+" %";const r1=f(1),r2=f(1.96);$("r68").textContent=fmt(r1[0])+" – "+fmt(r1[1]);$("r95").textContent=fmt(r2[0])+" – "+fmt(r2[1]);
+  $("parts").textContent=(tech>=0?"+":"")+Math.round(tech*100)+" / "+(newsN?(newsScore>=0?"+":"")+Math.round(newsScore*100):"—");
+  $("hit").textContent=tot?hit.toFixed(0)+" % ("+tot+" cas)":"—";
+  $("hitnote").textContent=!tot?"Pas assez d'historique pour tester le signal.":hit<base+2?"Sur ces données, le signal technique ne fait pas mieux que le hasard ("+base.toFixed(0)+" % en pariant toujours dans le même sens). Probabilité gardée proche de 50 %.":"Le signal technique a vu juste "+hit.toFixed(0)+" % du temps sur ces données, contre "+base.toFixed(0)+" % en pariant toujours dans le même sens.";
+  $("sigs").innerHTML=S.map(x=>{const v=clamp(x.v),w=Math.abs(v)*50;return`<div class="sig"><strong>${x.n}</strong><div class="bar"><i style="left:${v<0?50-w:50}%;width:${w}%;background:${v<0?"var(--hot)":"var(--up)"}"></i></div><small>${x.d}</small></div>`}).join("");
+  // plan de trade
+  const move=sg*Math.sqrt(hz),lo20=Math.min(...c.slice(-20)),hi20=Math.max(...c.slice(-20)),fee=A[cur].fee;let E,T,St,txt;
+  if(sc>=.15){E=Math.max(p*Math.exp(-.3*move),lo20);T=E*Math.exp(1.5*move);St=E*Math.exp(-1*move);txt="Scénario d'achat : attendre un léger repli vers l'entrée, viser l'objectif, sortir au stop si le marché se retourne."}
+  else if(sc<=-.15){E=Math.min(p*Math.exp(.3*move),hi20);T=E*Math.exp(-1.5*move);St=E*Math.exp(1*move);txt="Scénario baissier : éviter d'acheter maintenant. Pour qui sait vendre à découvert : vendre au rebond vers l'entrée. Sinon, attendre un signal haussier."}
+  else{E=lo20;T=E*Math.exp(1.5*move);St=E*Math.exp(-1*move);txt="Pas de direction claire : n'acheter éventuellement que sur le bas récent (zone de support), avec un stop serré. Ne rien faire est aussi une décision."}
+  state={c,I,hz,sg,sc,pu,p,plan:{E,T,St}};$("plannote").textContent=txt;$("pE").textContent=fmt(E);$("pT").textContent=fmt(T);$("pS").textContent=fmt(St);
+  const pr=simTrade(E,T,St,100,fee);$("planres").textContent=pr&&!pr.err?"Pour 100 $ avec "+fee+" % de frais : +"+pr.gain.toFixed(2)+" $ si objectif, −"+pr.loss.toFixed(2)+" $ si stop. Chance d'objectif avant stop ≈ "+Math.round(pr.pT*100)+" % (hors tendance). Niveaux calculés sur la volatilité récente : ce sont des repères, pas des ordres.":"";
+  if(!$("iF").dataset.touched)$("iF").value=fee;evalJournal();draw()}
+
+/* ---------- graphique ---------- */
+const svg=$("chart");
+function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!state||!W){svg.innerHTML="";return}
+  const{c,I,hz,sg}=state,N=Math.min(120,c.length),o=c.length-N,F=hz,p=c[c.length-1],n=c.length-1;
+  const vals=c.slice(o).concat(I.bu.slice(o).filter(Boolean),I.bl.slice(o).filter(Boolean),[p*Math.exp(1.96*sg*Math.sqrt(F)),p*Math.exp(-1.96*sg*Math.sqrt(F))]);
+  const mn=Math.min(...vals),mx=Math.max(...vals),pl=8,pr=W<520?8:70,pt=10,pb=24,X=i=>pl+(i-o)/(N-1+F)*(W-pl-pr),Y=v=>pt+(mx-v)/(mx-mn)*(H-pt-pb);
+  const path=a=>{let d="",m="M";for(let i=o;i<a.length;i++){if(a[i]==null){m="M";continue}d+=m+X(i).toFixed(1)+","+Y(a[i]).toFixed(1);m="L"}return d};
+  const idx=[];for(let i=o;i<c.length;i++)if(I.bu[i]!=null)idx.push(i);const band=idx.length?"M"+idx.map(i=>X(i)+","+Y(I.bu[i])).join("L")+"L"+idx.slice().reverse().map(i=>X(i)+","+Y(I.bl[i])).join("L")+"Z":"";
+  const cone=k=>{const u=[],d=[];for(let j=0;j<=F;j++){const s=k*sg*Math.sqrt(j);u.push(X(n+j)+","+Y(p*Math.exp(s)));d.unshift(X(n+j)+","+Y(p*Math.exp(-s)))}return"M"+u.join("L")+"L"+d.join("L")+"Z"};
+  let ticks="";if(W>=520)for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;ticks+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${W-pr+6}" y="${Y(v)+4}" font-size="12" fill="var(--mute)">${fmt(v)}</text>`}
+  svg.innerHTML=ticks+`<path d="${band}" fill="var(--line)" opacity=".45"/><path d="${cone(1.96)}" fill="var(--hot)" opacity=".12"/><path d="${cone(1)}" fill="var(--hot)" opacity=".22"/><path d="${path(I.s50)}" fill="none" stroke="var(--hot)" stroke-width="1.5"/><path d="${path(I.s20)}" fill="none" stroke="var(--up)" stroke-width="1.5"/><path d="${path(c)}" fill="none" stroke="var(--gold)" stroke-width="2.5"/><circle cx="${X(n)}" cy="${Y(p)}" r="4.5" fill="var(--gold)"/><line x1="${X(n)}" x2="${X(n)}" y1="${pt}" y2="${H-pb}" stroke="var(--mute)" stroke-dasharray="3 3"/><text x="${X(n)-4}" y="${H-8}" font-size="12" fill="var(--mute)" text-anchor="end">maintenant</text><text x="${pl}" y="${H-8}" font-size="12" fill="var(--mute)">${N} bougies</text>`}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+/* ---------- journal ---------- */
+const J={get(){try{return JSON.parse(store.get("journal")||"[]")}catch(e){return[]}},set(v){store.set("journal",JSON.stringify(v))}};
+let lastLive={};
+function evalJournal(){const j=J.get(),now=Date.now();let changed=false;
+  for(const e of j){if(e.res==null&&now>=e.due&&lastLive[e.a]&&lastLive[e.a].t>=e.due){const up=lastLive[e.a].p>e.p;e.end=lastLive[e.a].p;e.res=e.dir==="neutre"?null:((e.dir==="hausse")===up);if(e.dir==="neutre")e.res="n";changed=true}}
+  if(changed)J.set(j);const done=j.filter(e=>e.res===true||e.res===false),ok=done.filter(e=>e.res===true).length;
+  $("jstat").textContent=done.length?"Bilan : "+ok+" prévisions justes sur "+done.length+" vérifiées ("+Math.round(ok/done.length*100)+" %). Il faut au moins 30 prévisions pour juger l'outil.":"Enregistrez des prévisions : l'app les vérifie une fois l'horizon passé (avec les cours en direct).";
+  $("jt").innerHTML=j.slice().reverse().slice(0,30).map(e=>`<tr><td>${esc(new Date(e.t).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}))}</td><td>${esc(A[e.a].sym)}</td><td>${esc(e.dir)} (${esc(e.pu)} %), ${esc(e.hz)}×${esc(e.iv)}</td><td class="n">${esc(fmtA(e.p,e.a))}</td><td>${e.res===true?"✅ juste":e.res===false?"❌ fausse":e.res==="n"?"—":"⏳ "+esc(new Date(e.due).toLocaleDateString("fr-FR"))}</td></tr>`).join("")}
+$("save").onclick=()=>{if(!state)return;const iv=$("iv").value,a=Math.abs(state.sc),dir=a<.15?"neutre":state.sc>0?"hausse":"baisse";
+  const j=J.get();j.push({t:Date.now(),a:cur,dir,pu:Math.round(state.pu),p:state.p,hz:state.hz,iv,due:Date.now()+state.hz*IVMS[iv]});J.set(j);evalJournal();$("save").textContent="Prévision enregistrée ✓";setTimeout(()=>$("save").textContent="Enregistrer cette prévision au journal",1800)};
+$("jclear").onclick=()=>{if($("jclear").dataset.c){J.set([]);evalJournal();$("jclear").textContent="Vider le journal";delete $("jclear").dataset.c}else{$("jclear").dataset.c=1;$("jclear").textContent="Confirmer : tout effacer ?"}};
+
+/* ---------- cours en direct ---------- */
+async function loadPrices(){const k=$("key").value.trim();if(!k)return false;store.set("tdkey",k);const a=cur,iv=$("iv").value;$("status").textContent="Chargement des cours "+A[a].sym+"…";
+  try{const j=await (await fetch("https://api.twelvedata.com/time_series?symbol="+encodeURIComponent(A[a].sym)+"&interval="+iv+"&outputsize=300&apikey="+encodeURIComponent(k))).json();
+    if(j.status!=="ok"||!j.values){$("status").textContent="Erreur Twelve Data : "+(j.message||"réponse inattendue");return false}if(a!==cur)return false;
+    const v=j.values.slice().reverse();$("data").value=v.map(x=>x.datetime+";"+x.close).join("\n");$("rev").checked=false;lastLive[a]={p:+v[v.length-1].close,t:Date.now()};
+    $("status").textContent="Cours en direct "+A[a].sym+" ("+iv+"), dernière bougie : "+v[v.length-1].datetime+" · mis à jour à "+new Date().toLocaleTimeString("fr-FR")+".";return true}
+  catch(e){$("status").textContent="Connexion impossible aux cours : vérifiez internet, ou ouvrez le fichier via un lien web.";return false}}
+async function refresh(){await loadPrices();run();await loadNews()}
+function load(a){cur=a;for(const x of["gold","eur","btc"])$("t-"+x).setAttribute("aria-pressed",x===a);$("title").textContent="Pronostic : "+A[a].name;
+  $("drvh").textContent={gold:"Ce qui fait bouger l'or",eur:"Ce qui fait bouger l'EUR/USD",btc:"Ce qui fait bouger le bitcoin"}[a];$("drv").innerHTML=A[a].drv.map(x=>"<li>"+x+"</li>").join("");
+  newsScore=0;newsN=0;$("news").innerHTML="";$("data").value=sample(a);$("rev").checked=false;delete $("iF").dataset.touched;
+  if(!$("key").value.trim())$("status").textContent="Données d'exemple simulées au niveau de début décembre 2026. Ajoutez vos clés API pour les vrais cours.";refresh()}
+
+$("key").value=store.get("tdkey")||"";$("nkey").value=store.get("fhkey")||"";if(!$("key").value)$("keys").open=true;
+$("t-gold").onclick=()=>load("gold");$("t-eur").onclick=()=>load("eur");$("t-btc").onclick=()=>load("btc");
+$("iv").onchange=refresh;$("hz").onchange=run;$("live").onclick=refresh;$("go").onclick=()=>{run();$("status").textContent="Analyse de vos propres données."};
+$("demo").onclick=()=>{$("data").value=sample(cur);$("rev").checked=false;run()};
+$("auto").onchange=()=>{clearInterval(timer);if($("auto").checked)timer=setInterval(refresh,300000)};
+["iE","iT","iS","iA","iF"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="iF")$("iF").dataset.touched=1;renderSim()}));
+$("useplan").onclick=()=>{if(!state)return;const d=A[cur].dec;$("iE").value=state.plan.E.toFixed(d);$("iT").value=state.plan.T.toFixed(d);$("iS").value=state.plan.St.toFixed(d);renderSim();$("iE").scrollIntoView({behavior:"smooth",block:"center"})};
+load("gold");
+}
+</script>
+</body>
+</html>
