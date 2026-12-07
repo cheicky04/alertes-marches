@@ -17,7 +17,7 @@ import urllib.request
 
 ACTIFS = {
     "XAU/USD": {"nom": "Or", "dec": 2, "seuil4h": 1.5, "seuil24h": 2.5, "cats": ["general", "forex"],
-                "mots": ["gold", "bullion", "fed", "dollar", "inflation", "yield", "treasury", "rate", "central bank", "war"]},
+                "mots": ["gold", "bullion", "precious metal", "safe haven", "safe-haven", "fed decision", "fed raises", "fed hikes", "fed cuts", "powell"]},
     "EUR/USD": {"nom": "EUR/USD", "dec": 4, "seuil4h": 0.6, "seuil24h": 1.0, "cats": ["forex"],
                 "mots": ["euro", "eur", "ecb", "lagarde", "dollar", "usd", "fed", "powell", "eurozone"]},
     "BTC/USD": {"nom": "Bitcoin", "dec": 0, "seuil4h": 4.0, "seuil24h": 7.0, "cats": ["crypto"], "mots": []},
@@ -129,6 +129,29 @@ def actus(sym, heures):
     return out
 
 
+_trad = {}
+
+
+def traduire(texte):
+    """Traduit un titre anglais en français (services gratuits, sans clé). Garde l'original si échec."""
+    if not texte or texte in _trad:
+        return _trad.get(texte, texte)
+    fr = None
+    j = get_json("https://translate.googleapis.com/translate_a/single?" + urllib.parse.urlencode(
+        {"client": "gtx", "sl": "en", "tl": "fr", "dt": "t", "q": texte}), tries=1)
+    try:
+        fr = "".join(p[0] for p in j[0] if p and p[0])
+    except Exception:
+        j = get_json("https://api.mymemory.translated.net/get?" + urllib.parse.urlencode(
+            {"q": texte[:480], "langpair": "en|fr"}), tries=1)
+        try:
+            fr = j["responseData"]["translatedText"]
+        except Exception:
+            fr = None
+    _trad[texte] = fr.strip() if fr and fr.strip() else texte
+    return _trad[texte]
+
+
 def fmt(v, dec):
     s = f"{v:,.{dec}f}".replace(",", " ").replace(".", ",")
     return s
@@ -168,7 +191,7 @@ def mode_alerte():
             sens = m4 if raisons else sum(n["note"] for n in news)
             lignes = [f"{a['nom']} : {fmt(p, a['dec'])}" + (" (" + ", ".join(raisons) + ")" if raisons else "")]
             for n in news[:2]:
-                lignes.append(("📈 " if n["note"] > 0 else "📉 ") + n["titre"])
+                lignes.append(("📈 " if n["note"] > 0 else "📉 ") + traduire(n["titre"]))
             vol = math.sqrt(sum(pct(c[i - 1], c[i]) ** 2 for i in range(len(c) - 24, len(c))) / 24)
             bas, haut = p * (1 - 2 * vol / 100 * math.sqrt(4)), p * (1 + 2 * vol / 100 * math.sqrt(4))
             lignes.append(f"Zone probable sur 4 h : {fmt(bas, a['dec'])} – {fmt(haut, a['dec'])}")
@@ -178,7 +201,7 @@ def mode_alerte():
         print("Rien d'important.")
         return
     texte = "\n\n".join(t for t, _ in alertes) + "\n\nEstimation, pas un conseil financier."
-    envoyer("⚠️ Alerte marchés", texte, 4, ["warning"])
+    envoyer("⚠️ Alerte marchés", texte, 4)
 
 
 def mode_matin():
@@ -201,15 +224,15 @@ def mode_matin():
                   f"Tendance {tendance} · proba de hausse ≈ {proba} % · RSI {r:.0f}",
                   f"Support {fmt(min(c[-20:]), a['dec'])} · résistance {fmt(max(c[-20:]), a['dec'])}"]
         for n in [n for n in news if n["note"] != 0][:2]:
-            lignes.append(("📈 " if n["note"] > 0 else "📉 ") + n["titre"])
+            lignes.append(("📈 " if n["note"] > 0 else "📉 ") + traduire(n["titre"]))
         blocs.append("\n".join(lignes))
         time.sleep(1)
-    texte = "\n\n".join(blocs) + "\n\nProbabilités estimées, pas un conseil financier."
-    envoyer("☀️ Point marchés du matin", texte, 3, ["chart_with_upwards_trend"])
+    texte = "\n\n".join(blocs) + "\n\n📈 actu plutôt favorable · 📉 actu plutôt défavorable\nProbabilités estimées, pas un conseil financier."
+    envoyer("☀️ Point marchés du matin", texte, 3)
 
 
 def mode_test():
-    envoyer("✅ Alertes marchés activées", "Les notifications fonctionnent. Point du matin à 7 h 41, alertes vérifiées toutes les heures.", 3, ["white_check_mark"])
+    envoyer("✅ Alertes marchés activées", "Les notifications fonctionnent. Point du matin à 7 h 41, alertes vérifiées toutes les heures.", 3)
 
 
 if __name__ == "__main__":
