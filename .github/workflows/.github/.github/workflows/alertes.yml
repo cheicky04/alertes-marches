@@ -1,0 +1,29 @@
+name: Alertes marchés
+on:
+  schedule:
+    - cron: "41 7 * * *"
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "test, matin ou alerte"
+        default: "test"
+jobs:
+  alertes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Envoyer les alertes
+        env:
+          TWELVE_KEY: ${{ secrets.TWELVE_KEY }}
+          FINNHUB_KEY: ${{ secrets.FINNHUB_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then MODE="${{ github.event.inputs.mode }}";
+          elif [ "${{ github.event.schedule }}" = "41 7 * * *" ]; then MODE="matin";
+          else MODE="alerte"; fi
+          python alerte.py "$MODE"
